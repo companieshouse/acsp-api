@@ -36,6 +36,7 @@ class AcspControllerTest {
     private static final String USER_ID = "22334455";
     private static final String SUBMISSION_ID = "demo@ch.gov.uk";
     private static final String PASSTHROUGH_HEADER = "passthrough";
+    private static final String REQUEST_ID = "request-id";
 
     @Mock
     private HttpServletRequest mockHttpServletRequest;
@@ -55,9 +56,26 @@ class AcspControllerTest {
     void createAcsp() {
         when(acspService.createAcspRegData(transaction,
                 acspDataDto,
+                REQUEST_ID,
                 PASSTHROUGH_HEADER)).thenReturn(CREATED_SUCCESS_RESPONSE);
 
         when(mockHttpServletRequest.getHeader("ERIC-Access-Token")).thenReturn(PASSTHROUGH_HEADER);
+        when(mockHttpServletRequest.getHeader("X-Request-Id")).thenReturn(REQUEST_ID);
+
+        var response = acspController.createAcspData(transaction,
+                acspDataDto,mockHttpServletRequest);
+        assertEquals(HttpStatus.CREATED, response.getStatusCode());
+    }
+
+    @Test
+    void createAcspUsesBlankRequestIdWhenHeaderMissing() {
+        when(acspService.createAcspRegData(transaction,
+                acspDataDto,
+                "",
+                PASSTHROUGH_HEADER)).thenReturn(CREATED_SUCCESS_RESPONSE);
+
+        when(mockHttpServletRequest.getHeader("ERIC-Access-Token")).thenReturn(PASSTHROUGH_HEADER);
+        when(mockHttpServletRequest.getHeader("X-Request-Id")).thenReturn(null);
 
         var response = acspController.createAcspData(transaction,
                 acspDataDto,mockHttpServletRequest);
@@ -70,9 +88,11 @@ class AcspControllerTest {
         acspData.setId("demo@ch.gov.uk");
         when(acspService.updateACSPDetails(transaction,
                 acspData,
+                REQUEST_ID,
                 PASSTHROUGH_HEADER,
                 acspData.getId())).thenReturn(CREATED_SUCCESS_RESPONSE);
         when(mockHttpServletRequest.getHeader("ERIC-Access-Token")).thenReturn(PASSTHROUGH_HEADER);
+        when(mockHttpServletRequest.getHeader("X-Request-Id")).thenReturn(REQUEST_ID);
 
         var response = acspController.saveAcspData(
                 transaction,
@@ -87,10 +107,12 @@ class AcspControllerTest {
 
         when(acspService.updateACSPDetails(transaction,
                 acspData,
+                REQUEST_ID,
                 PASSTHROUGH_HEADER,
                 acspData.getId())).thenThrow(SubmissionNotLinkedToTransactionException.class);
 
         when(mockHttpServletRequest.getHeader("ERIC-Access-Token")).thenReturn(PASSTHROUGH_HEADER);
+        when(mockHttpServletRequest.getHeader("X-Request-Id")).thenReturn(REQUEST_ID);
 
         var response = acspController.saveAcspData(
                 transaction,
