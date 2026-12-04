@@ -62,9 +62,10 @@ public class AcspService {
         this.transactionUtils = transactionUtils;
     }
 
-    public ResponseEntity<Object> createAcspRegData(Transaction transaction, AcspDataDto acspData,
-                                                  String requestId,
-                                                  String passThroughHeader) {
+    public ResponseEntity<Object> createAcspRegData(Transaction transaction,
+                                                    AcspDataDto acspData,
+                                                    String requestId,
+                                                    String passThroughHeader) {
         return createApplicationAndUpdateTransaction(transaction, acspData, requestId, passThroughHeader);
     }
 
