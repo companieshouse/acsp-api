@@ -20,9 +20,11 @@ import uk.gov.companieshouse.logging.Logger;
 import uk.gov.companieshouse.logging.LoggerFactory;
 import uk.gov.companieshouse.sdk.manager.ApiSdkManager;
 
+import java.util.Objects;
 import java.util.Optional;
 
 import static uk.gov.companieshouse.acsp.AcspApplication.APP_NAMESPACE;
+import static uk.gov.companieshouse.acsp.util.Constants.ERIC_REQUEST_ID_KEY;
 import static uk.gov.companieshouse.acsp.util.Constants.TRANSACTION_ID_KEY;
 import static uk.gov.companieshouse.acsp.util.Constants.TRANSACTION_KEY;
 
@@ -44,8 +46,9 @@ public class AcspController {
             HttpServletRequest request) {
         LOGGER.info("received POST request to save acsp data");
         try {
-            String requestId = request.getHeader(ApiSdkManager.getEricPassthroughTokenHeader());
-            return acspService.createAcspRegData(transaction, acspData, requestId);
+            String requestId = getRequestId(request);
+            String passThroughHeader = request.getHeader(ApiSdkManager.getEricPassthroughTokenHeader());
+            return acspService.createAcspRegData(transaction, acspData, requestId, passThroughHeader);
         } catch (Exception e) {
             LOGGER.error("Error creating record " + e.getMessage());
             return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
@@ -59,8 +62,9 @@ public class AcspController {
             HttpServletRequest request) {
         LOGGER.info("received request to PUT acsp data");
         try {
-            String requestId = request.getHeader(ApiSdkManager.getEricPassthroughTokenHeader());
-            return acspService.updateACSPDetails(transaction, acspData, requestId, acspData.getId());
+            String requestId = getRequestId(request);
+            String passThroughHeader = request.getHeader(ApiSdkManager.getEricPassthroughTokenHeader());
+            return acspService.updateACSPDetails(transaction, acspData, requestId, passThroughHeader, acspData.getId());
         } catch (Exception e) {
             LOGGER.error("Error updating record " + e.getMessage());
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -98,4 +102,7 @@ public class AcspController {
         return acspService.deleteAcspApplicationAndTransaction(passThroughHeader, acspId, transaction.getId());
     }
 
+    private static String getRequestId(HttpServletRequest request) {
+        return Objects.requireNonNullElse(request.getHeader(ERIC_REQUEST_ID_KEY), "");
+    }
 }

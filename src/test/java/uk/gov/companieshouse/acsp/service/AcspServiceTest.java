@@ -3,6 +3,7 @@ package uk.gov.companieshouse.acsp.service;
 import com.mongodb.MongoSocketWriteException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -43,6 +44,7 @@ import static org.mockito.Mockito.times;
 @ExtendWith(MockitoExtension.class)
 class AcspServiceTest {
     private static final String REQUEST_ID = "fd4gld5h3jhh";
+    private static final String PASSTHROUGH_HEADER = "passthrough-token";
     private static final String SUBMISSION_ID = "demo@ch.gov.uk";
     private static final String USER_ID = "22334455";
     private static final String TRANSACTION_ID = "12345678";
@@ -111,8 +113,14 @@ class AcspServiceTest {
         doNothing().when(transactionService).updateTransaction(any(), any());
         ResponseEntity<Object> response = acspService.createAcspRegData(transaction,
                 acspData,
-                REQUEST_ID);
+                REQUEST_ID,
+                PASSTHROUGH_HEADER);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
+
+        ArgumentCaptor<Acsp> acspCaptor = ArgumentCaptor.forClass(Acsp.class);
+        verify(acspRepository).insert(acspCaptor.capture());
+        assertEquals(REQUEST_ID, acspCaptor.getValue().getAcspDataDao().getAcspDataSubmission().getHttpRequestId());
+        verify(transactionService).updateTransaction(PASSTHROUGH_HEADER, transaction);
     }
 
     @Test
@@ -132,7 +140,8 @@ class AcspServiceTest {
         when(acspRepository.insert((Acsp) any())).thenThrow(DuplicateKeyException.class);
         ResponseEntity<Object> response = acspService.createAcspRegData(transaction,
                 acspData,
-                REQUEST_ID);
+                REQUEST_ID,
+                PASSTHROUGH_HEADER);
         assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
     }
 
@@ -161,7 +170,8 @@ class AcspServiceTest {
 
         ResponseEntity<Object> response = acspService.createAcspRegData(testTransaction,
                 acspData,
-                REQUEST_ID);
+                REQUEST_ID,
+                PASSTHROUGH_HEADER);
         assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
     }
 
@@ -177,7 +187,8 @@ class AcspServiceTest {
         when(acspRepository.insert((Acsp) any())).thenThrow(MongoSocketWriteException.class);
         ResponseEntity<Object> response = acspService.createAcspRegData(transaction,
                 acspData,
-                REQUEST_ID);
+                REQUEST_ID,
+                PASSTHROUGH_HEADER);
         assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
     }
 
@@ -201,6 +212,7 @@ class AcspServiceTest {
         ResponseEntity<Object> response = acspService.updateACSPDetails(transaction,
                 acspData,
                 REQUEST_ID,
+                PASSTHROUGH_HEADER,
                 USER_ID);
         assertEquals(HttpStatus.OK, response.getStatusCode());
     }
@@ -226,6 +238,7 @@ class AcspServiceTest {
         ResponseEntity<Object> response = acspService.updateACSPDetails(transaction,
                 acspData,
                 REQUEST_ID,
+                PASSTHROUGH_HEADER,
                 USER_ID);
         assertEquals(HttpStatus.OK, response.getStatusCode());
     }
@@ -242,6 +255,7 @@ class AcspServiceTest {
             acspService.updateACSPDetails(transaction,
                     acspData,
                     REQUEST_ID,
+                    PASSTHROUGH_HEADER,
                     USER_ID);
         });
     }
@@ -258,6 +272,7 @@ class AcspServiceTest {
             acspService.updateACSPDetails(transaction,
                     acspData,
                     REQUEST_ID,
+                    PASSTHROUGH_HEADER,
                     USER_ID);
         });
     }
@@ -273,6 +288,7 @@ class AcspServiceTest {
             acspService.updateACSPDetails(transaction,
                     acspData,
                     REQUEST_ID,
+                    PASSTHROUGH_HEADER,
                     USER_ID);
         });
     }
@@ -452,10 +468,11 @@ class AcspServiceTest {
         ResponseEntity<Object> response = acspService.updateACSPDetails(transaction,
                 acspData,
                 REQUEST_ID,
+                PASSTHROUGH_HEADER,
                 "demo@ch.gov.uk");
         verify(transaction).setCompanyName("Test Company");
         verify(transaction).setCompanyNumber("12345678");
-        verify(transactionService).updateTransaction((REQUEST_ID), (transaction));
+        verify(transactionService).updateTransaction((PASSTHROUGH_HEADER), (transaction));
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
     }
@@ -482,10 +499,11 @@ class AcspServiceTest {
         ResponseEntity<Object> response = acspService.updateACSPDetails(transaction,
                 acspData,
                 REQUEST_ID,
+                PASSTHROUGH_HEADER,
                 "demo@ch.gov.uk");
         verify(transaction, times(0)).setCompanyName(null);
         verify(transaction, times(0)).setCompanyNumber("12345678");
-        verify(transactionService, times(0)).updateTransaction((REQUEST_ID), (transaction));
+        verify(transactionService, times(0)).updateTransaction((PASSTHROUGH_HEADER), (transaction));
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
     }
@@ -512,10 +530,11 @@ class AcspServiceTest {
         ResponseEntity<Object> response = acspService.updateACSPDetails(transaction,
                 acspData,
                 REQUEST_ID,
+                PASSTHROUGH_HEADER,
                 "demo@ch.gov.uk");
         verify(transaction, times(0)).setCompanyName("Test Company");
         verify(transaction, times(0)).setCompanyNumber(null);
-        verify(transactionService, times(0)).updateTransaction((REQUEST_ID), (transaction));
+        verify(transactionService, times(0)).updateTransaction((PASSTHROUGH_HEADER), (transaction));
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
     }
@@ -544,10 +563,11 @@ class AcspServiceTest {
         ResponseEntity<Object> response = acspService.updateACSPDetails(transaction,
                 acspData,
                 REQUEST_ID,
+                PASSTHROUGH_HEADER,
                 "demo@ch.gov.uk");
         verify(transaction, times(0)).setCompanyName("Test Company");
         verify(transaction, times(0)).setCompanyNumber("12345678");
-        verify(transactionService, times(0)).updateTransaction((REQUEST_ID), (transaction));
+        verify(transactionService, times(0)).updateTransaction((PASSTHROUGH_HEADER), (transaction));
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
     }
@@ -576,10 +596,11 @@ class AcspServiceTest {
         ResponseEntity<Object> response = acspService.updateACSPDetails(transaction,
                 acspData,
                 REQUEST_ID,
+                PASSTHROUGH_HEADER,
                 "demo@ch.gov.uk");
         verify(transaction).setCompanyName("Test Company");
         verify(transaction).setCompanyNumber("12345678");
-        verify(transactionService).updateTransaction((REQUEST_ID), (transaction));
+        verify(transactionService).updateTransaction((PASSTHROUGH_HEADER), (transaction));
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
     }
@@ -604,10 +625,11 @@ class AcspServiceTest {
         ResponseEntity<Object> response = acspService.updateACSPDetails(transaction,
                 acspData,
                 REQUEST_ID,
+                PASSTHROUGH_HEADER,
                 "demo@ch.gov.uk");
         verify(transaction).setCompanyName("Test Business Name");
         verify(transaction).setCompanyNumber(null);
-        verify(transactionService).updateTransaction((REQUEST_ID), (transaction));
+        verify(transactionService).updateTransaction((PASSTHROUGH_HEADER), (transaction));
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
     }
@@ -633,9 +655,10 @@ class AcspServiceTest {
         ResponseEntity<Object> response = acspService.updateACSPDetails(transaction,
                 acspData,
                 REQUEST_ID,
+                PASSTHROUGH_HEADER,
                 "demo@ch.gov.uk");
         verify(transaction, times(0)).setCompanyName("Test Business Name");
-        verify(transactionService, times(0)).updateTransaction((REQUEST_ID), (transaction));
+        verify(transactionService, times(0)).updateTransaction((PASSTHROUGH_HEADER), (transaction));
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
     }
@@ -659,10 +682,11 @@ class AcspServiceTest {
         ResponseEntity<Object> response = acspService.updateACSPDetails(transaction,
                 acspData,
                 REQUEST_ID,
+                PASSTHROUGH_HEADER,
                 "demo@ch.gov.uk");
         verify(transaction, times(0)).setCompanyName(anyString());
         verify(transaction, times(0)).setCompanyNumber(anyString());
-        verify(transactionService, times(0)).updateTransaction((REQUEST_ID), (transaction));
+        verify(transactionService, times(0)).updateTransaction((PASSTHROUGH_HEADER), (transaction));
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
     }
@@ -721,7 +745,8 @@ class AcspServiceTest {
         doNothing().when(transactionService).updateTransaction(any(), any());
         ResponseEntity<Object> response = acspService.createAcspRegData(transaction,
                 acspData,
-                REQUEST_ID);
+                REQUEST_ID,
+                PASSTHROUGH_HEADER);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
     }
 
@@ -742,7 +767,8 @@ class AcspServiceTest {
         when(acspRepository.insert((Acsp) any())).thenThrow(DuplicateKeyException.class);
         ResponseEntity<Object> response = acspService.createAcspRegData(transaction,
                 acspData,
-                REQUEST_ID);
+                REQUEST_ID,
+                PASSTHROUGH_HEADER);
         assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
     }
 
@@ -771,7 +797,8 @@ class AcspServiceTest {
 
         ResponseEntity<Object> response = acspService.createAcspRegData(testTransaction,
                 acspData,
-                REQUEST_ID);
+                REQUEST_ID,
+                PASSTHROUGH_HEADER);
         assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
     }
 
@@ -792,7 +819,8 @@ class AcspServiceTest {
         doNothing().when(transactionService).updateTransaction(any(), any());
         ResponseEntity<Object> response = acspService.createAcspRegData(transaction,
                 acspData,
-                REQUEST_ID);
+                REQUEST_ID,
+                PASSTHROUGH_HEADER);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
     }
 
@@ -821,7 +849,8 @@ class AcspServiceTest {
 
         ResponseEntity<Object> response = acspService.createAcspRegData(testTransaction,
                 acspData,
-                REQUEST_ID);
+                REQUEST_ID,
+                PASSTHROUGH_HEADER);
         assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
     }
 }

@@ -77,7 +77,7 @@ class AcspControllerMvcTest {
 
     @Test
     void createAcspDataReturnsCreated() throws Exception {
-        when(acspService.createAcspRegData(any(Transaction.class), any(AcspDataDto.class), anyString()))
+        when(acspService.createAcspRegData(any(Transaction.class), any(AcspDataDto.class), anyString(), anyString()))
                 .thenReturn(ResponseEntity.created(URI.create(RESOURCE_URI)).body(acspDataDto));
 
         ResultActions result = mockMvc.perform(post(BASE_URI)
@@ -93,7 +93,7 @@ class AcspControllerMvcTest {
 
     @Test
     void createAcspDataReturnsBadRequestWhenServiceThrows() throws Exception {
-        when(acspService.createAcspRegData(any(Transaction.class), any(AcspDataDto.class), anyString()))
+        when(acspService.createAcspRegData(any(Transaction.class), any(AcspDataDto.class), anyString(), anyString()))
                 .thenThrow(new RuntimeException("boom"));
 
         ResultActions result = mockMvc.perform(post(BASE_URI)
@@ -106,7 +106,7 @@ class AcspControllerMvcTest {
 
     @Test
     void saveAcspDataReturnsOk() throws Exception {
-        when(acspService.updateACSPDetails(any(Transaction.class), any(AcspDataDto.class), anyString(), eq(ACSP_APPLICATION_ID)))
+        when(acspService.updateACSPDetails(any(Transaction.class), any(AcspDataDto.class), anyString(), anyString(), eq(ACSP_APPLICATION_ID)))
                 .thenReturn(ResponseEntity.ok().body(acspDataDto));
 
         ResultActions result = mockMvc.perform(put(RESOURCE_URI)
@@ -121,7 +121,7 @@ class AcspControllerMvcTest {
 
     @Test
     void saveAcspDataReturnsBadRequestWhenServiceThrows() throws Exception {
-        when(acspService.updateACSPDetails(any(Transaction.class), any(AcspDataDto.class), anyString(), eq(ACSP_APPLICATION_ID)))
+        when(acspService.updateACSPDetails(any(Transaction.class), any(AcspDataDto.class), anyString(), anyString(), eq(ACSP_APPLICATION_ID)))
                 .thenThrow(new SubmissionNotLinkedToTransactionException("not linked"));
 
         ResultActions result = mockMvc.perform(put(RESOURCE_URI)

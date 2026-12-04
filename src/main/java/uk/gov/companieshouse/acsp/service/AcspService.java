@@ -63,8 +63,9 @@ public class AcspService {
     }
 
     public ResponseEntity<Object> createAcspRegData(Transaction transaction, AcspDataDto acspData,
-                                                  String requestId) {
-        return createApplicationAndUpdateTransaction(transaction, acspData, requestId);
+                                                  String requestId,
+                                                  String passThroughHeader) {
+        return createApplicationAndUpdateTransaction(transaction, acspData, requestId, passThroughHeader);
     }
 
     private String autoGenerateId() {
@@ -79,7 +80,8 @@ public class AcspService {
     }
     private ResponseEntity<Object> createApplicationAndUpdateTransaction(Transaction transaction,
                                                                          AcspDataDto acspDataDto,
-                                                                         String requestId) {
+                                                                         String requestId,
+                                                                         String passThroughHeader) {
         boolean isRegistration = AcspType.REGISTER_ACSP.equals(acspDataDto.getAcspType());
 
         var acspDataDao = acspRegDataDtoDaoMapper.dtoToDao(acspDataDto);
@@ -100,7 +102,7 @@ public class AcspService {
 
             // create the Resource to be added to the Transaction (includes various links to the resource)
             var acspTransactionResource = createAcspTransactionResource(submissionUri, acspDataDto.getAcspType());
-            updateTransactionWithLinks(transaction, submissionId, submissionUri, acspTransactionResource, requestId, isRegistration);
+            updateTransactionWithLinks(transaction, submissionId, submissionUri, acspTransactionResource, passThroughHeader, isRegistration);
             ApiLogger.infoContext(requestId, String.format("ACSP Submission created for transaction id: %s with acsp submission id: %s",
                     transaction.getId(), insertedSubmission.getId()));
 
@@ -124,6 +126,7 @@ public class AcspService {
     public ResponseEntity<Object> updateACSPDetails(Transaction transaction,
                                                                 AcspDataDto acspDataDto,
                                                                 String requestId,
+                                                                String passThroughHeader,
                                                                 String acspId) throws SubmissionNotLinkedToTransactionException, InvalidTransactionStatusException, ServiceException {
         if (!transactionUtils.isTransactionLinkedToAcspSubmission(transaction, acspDataDto)) {
             throw new SubmissionNotLinkedToTransactionException(String.format(
@@ -141,12 +144,12 @@ public class AcspService {
                 !acspDataDto.getCompanyDetails().getCompanyNumber().equals(transaction.getCompanyNumber())) {
                 transaction.setCompanyName(acspDataDto.getCompanyDetails().getCompanyName());
                 transaction.setCompanyNumber(acspDataDto.getCompanyDetails().getCompanyNumber());
-                transactionService.updateTransaction(requestId, transaction);
+                transactionService.updateTransaction(passThroughHeader, transaction);
             }
         } else if (acspDataDto.getBusinessName() != null && !acspDataDto.getBusinessName().equals(transaction.getCompanyName())) {
                 transaction.setCompanyName(acspDataDto.getBusinessName());
                 transaction.setCompanyNumber(null);
-                transactionService.updateTransaction(requestId, transaction);
+                transactionService.updateTransaction(passThroughHeader, transaction);
         } else {
             LOGGER.debug("No company details found in acspDataDto");
         }
@@ -245,14 +248,14 @@ public class AcspService {
                                             String submissionId,
                                             String submissionUri,
                                             Resource resource,
-                                            String requestId,
+                                            String passThroughHeader,
                                             boolean isRegistration) throws ServiceException {
         transaction.setResources(Collections.singletonMap(submissionUri, resource));
         if (isRegistration) {
             var resumeJourneyUri = String.format(RESUME_JOURNEY_URI_PATTERN, transaction.getId(), submissionId);
             transaction.setResumeJourneyUri(resumeJourneyUri);
         }
-        transactionService.updateTransaction(requestId,transaction);
+        transactionService.updateTransaction(passThroughHeader, transaction);
     }
 
     private String getSubmissionUri(String transactionId, String submissionId) {
